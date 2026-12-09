@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/api_client.dart';
 import '../../shared/providers/store_provider.dart';
 
 class CartScreen extends ConsumerStatefulWidget {
@@ -11,7 +13,48 @@ class CartScreen extends ConsumerStatefulWidget {
 
 class _CartScreenState extends ConsumerState<CartScreen> {
   final _promoCtrl = TextEditingController();
+  final _api = VoltBookApiClient();
   String _promoMsg = '';
+  bool _busy = false;
+
+  Future<void> _payWithStripe() async {
+    final store = ref.read(storeProvider);
+    if (store.cart.isEmpty) return;
+
+    setState(() => _busy = true);
+    try {
+      final orderId = 'VB-${DateTime.now().millisecondsSinceEpoch % 900000 + 100000}';
+      final checkoutUrl = await _api.createStripeCheckoutUrl(
+        orderId: orderId,
+        discountUsd: store.discount,
+        items: store.cart
+            .map((line) => {
+                  'name': '${line.laptop.brand} ${line.laptop.model}',
+                  'sku': line.variant.sku,
+                  'unitPriceUsd': line.variant.price,
+                  'qty': line.qty,
+                })
+            .toList(),
+      );
+
+      if (checkoutUrl != null) {
+        final uri = Uri.parse(checkoutUrl);
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        // Fallback to instant demo order when API_BASE_URL is not configured
+        ref.read(storeProvider.notifier).checkout();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('API_BASE_URL unset — placed demo order locally.'),
+            ),
+          );
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,9 +101,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         Text('Total: \$${store.total.toStringAsFixed(0)}',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        FilledButton(
-          onPressed: store.cart.isEmpty ? null : () => ref.read(storeProvider.notifier).checkout(),
-          child: const Text('Checkout & Place Order'),
+        FilledButton.icon(
+          onPressed: store.cart.isEmpty || _busy ? null : _payWithStripe,
+          icon: const Icon(Icons.lock),
+          label: Text(_busy ? 'Connecting...' : 'Pay with Stripe / Checkout'),
         ),
         if (store.orders.isNotEmpty) ...[
           const SizedBox(height: 24),
