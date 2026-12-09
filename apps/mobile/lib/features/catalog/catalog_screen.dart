@@ -58,7 +58,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       if (_category != 'all' && l.category != _category) return false;
       if (_search.isNotEmpty) {
         final q = _search.toLowerCase();
-        final hay = '${l.brand} ${l.model} ${l.tagline} ${l.variants.first.gpu} ${l.variants.first.cpu}'.toLowerCase();
+        final hay =
+            '${l.brand} ${l.model} ${l.tagline} ${l.variants.first.gpu} ${l.variants.first.cpu}'
+                .toLowerCase();
         if (!hay.contains(q)) return false;
       }
       return true;
@@ -115,7 +117,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: VoltBookTheme.primary.withOpacity(0.4)),
+                      border: Border.all(
+                          color: VoltBookTheme.primary.withOpacity(0.4)),
                     ),
                     child: Stack(
                       fit: StackFit.expand,
@@ -123,7 +126,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         Image.network(
                           laptop.imageUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF1E293B)),
+                          errorBuilder: (_, __, ___) =>
+                              const ColoredBox(color: Color(0xFF1E293B)),
                         ),
                         const DecoratedBox(
                           decoration: BoxDecoration(
@@ -141,7 +145,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
                                   gradient: VoltBookTheme.brandGradient,
                                   borderRadius: BorderRadius.circular(20),
@@ -149,7 +154,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                                 child: Text(
                                   laptop.badge,
                                   style: const TextStyle(
-                                      color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800),
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -194,22 +201,28 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 height: 7,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
-                  color: active ? VoltBookTheme.primary : Colors.grey.withOpacity(0.4),
+                  color: active
+                      ? VoltBookTheme.primary
+                      : Colors.grey.withOpacity(0.4),
                 ),
               );
             }),
           ),
 
-          // Category Pills
+          // Category Pills with Icons
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
             child: Row(
               children: [
-                ('all', store.isUrdu ? 'تمام' : 'All Flagships', Icons.grid_view_rounded),
-                ('gaming', store.isUrdu ? 'گیمنگ' : 'Gaming', Icons.sports_esports_rounded),
-                ('creator', store.isUrdu ? 'کریئیٹر' : 'Creator', Icons.brush_rounded),
-                ('ultrabook', store.isUrdu ? 'الٹرا بک' : 'Ultrabook', Icons.feather_outlined),
+                ('all', store.isUrdu ? 'تمام' : 'All Flagships',
+                    Icons.grid_view_rounded),
+                ('gaming', store.isUrdu ? 'گیمنگ' : 'Gaming',
+                    Icons.sports_esports_rounded),
+                ('creator', store.isUrdu ? 'کریئیٹر' : 'Creator',
+                    Icons.brush_rounded),
+                ('ultrabook', store.isUrdu ? 'الٹرا بک' : 'Ultrabook',
+                    Icons.bolt_rounded),
               ].map((cat) {
                 final selected = _category == cat.$1;
                 return Padding(
@@ -218,22 +231,37 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     onTap: () => setState(() => _category = cat.$1),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 9),
                       decoration: BoxDecoration(
                         gradient: selected ? VoltBookTheme.brandGradient : null,
-                        color: selected ? null : Theme.of(context).cardTheme.color,
+                        color:
+                            selected ? null : Theme.of(context).cardTheme.color,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: selected ? Colors.transparent : VoltBookTheme.darkBorder,
+                          color: selected
+                              ? Colors.transparent
+                              : VoltBookTheme.darkBorder,
                         ),
                       ),
-                      child: Text(
-                        cat.$2,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: selected ? Colors.white : null,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            cat.$3,
+                            size: 15,
+                            color: selected ? Colors.white : VoltBookTheme.cyan,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            cat.$2,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: selected ? Colors.white : null,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -252,7 +280,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             return TweenAnimationBuilder<double>(
               key: ValueKey('${laptop.id}-$_category'),
               tween: Tween(begin: 0.0, end: 1.0),
-              duration: Duration(milliseconds: 300 + (index * 70).clamp(0, 350)),
+              duration:
+                  Duration(milliseconds: 300 + (index * 70).clamp(0, 350)),
               curve: Curves.easeOutCubic,
               builder: (context, value, child) => Opacity(
                 opacity: value,
@@ -293,7 +322,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                             top: 12,
                             left: 12,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
                                 color: Colors.black.withOpacity(0.72),
                                 borderRadius: BorderRadius.circular(20),
@@ -322,14 +352,19 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                               style: IconButton.styleFrom(
                                 backgroundColor: Colors.black.withOpacity(0.55),
                               ),
-                              onPressed: () =>
-                                  ref.read(storeProvider.notifier).toggleWishlist(laptop.id),
+                              onPressed: () => ref
+                                  .read(storeProvider.notifier)
+                                  .toggleWishlist(laptop.id),
                               icon: AnimatedScale(
                                 scale: isWished ? 1.2 : 1.0,
                                 duration: const Duration(milliseconds: 180),
                                 child: Icon(
-                                  isWished ? Icons.favorite : Icons.favorite_border,
-                                  color: isWished ? VoltBookTheme.rose : Colors.white,
+                                  isWished
+                                      ? Icons.favorite
+                                      : Icons.favorite_border,
+                                  color: isWished
+                                      ? VoltBookTheme.rose
+                                      : Colors.white,
                                   size: 20,
                                 ),
                               ),
@@ -354,11 +389,13 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                             const SizedBox(height: 2),
                             Text(
                               laptop.model,
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                              style: const TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.w800),
                             ),
                             const SizedBox(height: 4),
                             Text(laptop.tagline,
-                                style: const TextStyle(color: Colors.grey, fontSize: 12.5)),
+                                style: const TextStyle(
+                                    color: Colors.grey, fontSize: 12.5)),
                             const SizedBox(height: 10),
                             Wrap(
                               spacing: 6,
@@ -396,13 +433,16 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
-                                  onPressed: () =>
-                                      ref.read(storeProvider.notifier).toggleCompare(laptop.id),
+                                  onPressed: () => ref
+                                      .read(storeProvider.notifier)
+                                      .toggleCompare(laptop.id),
                                   child: Text(
                                     isCompared ? 'Compared ✓' : '+ Compare',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: isCompared ? VoltBookTheme.emerald : null,
+                                      color: isCompared
+                                          ? VoltBookTheme.emerald
+                                          : null,
                                     ),
                                   ),
                                 ),
@@ -417,10 +457,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                                   onPressed: () => Navigator.push(
                                     context,
                                     MaterialPageRoute<void>(
-                                      builder: (_) => ProductDetailScreen(laptop: laptop),
+                                      builder: (_) =>
+                                          ProductDetailScreen(laptop: laptop),
                                     ),
                                   ),
-                                  child: Text(store.isUrdu ? 'تفصیل' : 'Configure'),
+                                  child: Text(
+                                      store.isUrdu ? 'تفصیل' : 'Configure'),
                                 ),
                               ],
                             ),
