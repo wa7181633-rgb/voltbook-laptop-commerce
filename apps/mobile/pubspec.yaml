@@ -1,7 +1,7 @@
 name: voltbook_mobile
-description: VoltBook Pro Laptop E-Commerce Mobile App — Flagship Animated Edition
+description: VoltBook Pro Laptop E-Commerce Mobile App — Flagship Edition
 publish_to: "none"
-version: 2.0.0+5
+version: 2.0.1+6
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
