@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.turbo/
+.env
+*.db
+*.db-journal
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+apps/mobile/build/
+.DS_Store
