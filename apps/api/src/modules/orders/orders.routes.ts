@@ -91,7 +91,7 @@ ordersRouter.post('/', async (req: AuthedRequest, res, next) => {
 ordersRouter.get('/:id', async (req, res, next) => {
   try {
     const order = await prisma.order.findUnique({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       include: { items: { include: { variant: { include: { laptop: true } } } } },
     });
     if (!order) {
@@ -112,7 +112,7 @@ ordersRouter.patch('/:id/status', requireAuth, requireAdmin, async (req, res, ne
   try {
     const { status } = StatusPatchSchema.parse(req.body);
     const updated = await prisma.order.update({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       data: { status },
     });
     res.json({ data: updated });

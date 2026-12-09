@@ -74,7 +74,7 @@ laptopsRouter.get('/compare', async (req, res, next) => {
 laptopsRouter.get('/:slug', async (req, res, next) => {
   try {
     const laptop = await prisma.laptop.findUnique({
-      where: { slug: req.params.slug },
+      where: { slug: String(req.params.slug) },
       include: { variants: true, reviews: true },
     });
     if (!laptop) {

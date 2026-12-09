@@ -37,7 +37,7 @@ adminRouter.patch('/variants/:id/stock', async (req, res, next) => {
   try {
     const { stock } = z.object({ stock: z.number().int().min(0).max(10000) }).parse(req.body);
     const updated = await prisma.variant.update({
-      where: { id: req.params.id },
+      where: { id: String(req.params.id) },
       data: { stock },
     });
     res.json({ data: updated });

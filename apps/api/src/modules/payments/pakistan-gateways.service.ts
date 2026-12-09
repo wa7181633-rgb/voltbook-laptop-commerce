@@ -198,7 +198,10 @@ export class EasyPaisaGateway {
       .join('&');
 
     return {
-      ...fields,
+      storeId: fields.storeId,
+      amount: fields.amount,
+      orderRefNum: fields.orderRefNum,
+      postBackURL: fields.postBackURL,
       merchantHashedReq: this.sign(signable),
     };
   }
