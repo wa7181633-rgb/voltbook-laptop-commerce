@@ -17,9 +17,22 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   String _promoMsg = '';
   bool _busy = false;
 
-  Future<void> _payWithStripe() async {
+  static const _methods = [
+    ('jazzcash', 'JazzCash (Wallet / MPIN)'),
+    ('easypaisa', 'EasyPaisa (Account / OTC)'),
+    ('raast', 'Raast / Bank IBAN (0% Fee)'),
+    ('cod', 'Cash on Delivery (FBR Cap Rs. 200k)'),
+    ('stripe', 'Visa / Mastercard (Stripe)'),
+  ];
+
+  Future<void> _checkout() async {
     final store = ref.read(storeProvider);
     if (store.cart.isEmpty) return;
+
+    if (store.paymentMethod != 'stripe') {
+      ref.read(storeProvider.notifier).checkout();
+      return;
+    }
 
     setState(() => _busy = true);
     try {
@@ -38,18 +51,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       );
 
       if (checkoutUrl != null) {
-        final uri = Uri.parse(checkoutUrl);
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        await launchUrl(Uri.parse(checkoutUrl), mode: LaunchMode.externalApplication);
       } else {
-        // Fallback to instant demo order when API_BASE_URL is not configured
         ref.read(storeProvider.notifier).checkout();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('API_BASE_URL unset — placed demo order locally.'),
-            ),
-          );
-        }
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -59,11 +63,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   @override
   Widget build(BuildContext context) {
     final store = ref.watch(storeProvider);
+    final totalPkr = (store.total * kUsdToPkr).round();
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Shopping Cart', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text(
+          store.isUrdu ? 'آپ کی کارٹ' : 'Shopping Cart',
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         if (store.cart.isEmpty)
           const Text('Cart is empty.')
@@ -72,10 +80,36 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 child: ListTile(
                   title: Text('${line.laptop.brand} ${line.laptop.model}'),
                   subtitle: Text('Qty: ${line.qty} · ${line.variant.ramGb}GB RAM'),
-                  trailing: Text('\$${(line.variant.price * line.qty).toStringAsFixed(0)}'),
+                  trailing: Text(store.formatPrice(line.variant.price * line.qty)),
                 ),
               )),
         const SizedBox(height: 12),
+        Text(
+          store.isUrdu ? 'ادائیگی کا طریقہ' : 'Pakistan Payment Method',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        ..._methods.map((m) => RadioListTile<String>(
+              dense: true,
+              value: m.$1,
+              groupValue: store.paymentMethod,
+              title: Text(m.$2, style: const TextStyle(fontSize: 13)),
+              onChanged: (v) {
+                if (v != null) ref.read(storeProvider.notifier).setPaymentMethod(v);
+              },
+            )),
+        if (store.paymentMethod == 'cod' && totalPkr > 200000)
+          Container(
+            padding: const EdgeInsets.all(10),
+            margin: const EdgeInsets.only(bottom: 10),
+            decoration: BoxDecoration(
+              color: Colors.amber.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              'FBR Cash Cap: Rs. 200,000 se zyada COD par digital advance deposit laazmi hai.',
+              style: const TextStyle(fontSize: 12, color: Colors.amber),
+            ),
+          ),
         Row(
           children: [
             Expanded(
@@ -98,13 +132,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         ),
         if (_promoMsg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_promoMsg)),
         const SizedBox(height: 12),
-        Text('Total: \$${store.total.toStringAsFixed(0)}',
+        Text('Total: ${store.formatPrice(store.total)}',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         FilledButton.icon(
-          onPressed: store.cart.isEmpty || _busy ? null : _payWithStripe,
+          onPressed: store.cart.isEmpty || _busy ? null : _checkout,
           icon: const Icon(Icons.lock),
-          label: Text(_busy ? 'Connecting...' : 'Pay with Stripe / Checkout'),
+          label: Text(_busy
+              ? 'Processing...'
+              : 'Checkout (${store.paymentMethod.toUpperCase()})'),
         ),
         if (store.orders.isNotEmpty) ...[
           const SizedBox(height: 24),

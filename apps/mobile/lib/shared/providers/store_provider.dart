@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/laptop_model.dart';
 
+const double kUsdToPkr = 278.5;
+
 class CartLine {
   final LaptopItem laptop;
   final LaptopVariant variant;
@@ -14,6 +16,9 @@ class CartLine {
 
 class StoreState {
   final bool darkMode;
+  final bool usePkr;
+  final bool isUrdu;
+  final String paymentMethod; // jazzcash | easypaisa | raast | cod | stripe
   final List<CartLine> cart;
   final List<String> compareIds;
   final String promoCode;
@@ -21,6 +26,9 @@ class StoreState {
 
   const StoreState({
     this.darkMode = true,
+    this.usePkr = true,
+    this.isUrdu = false,
+    this.paymentMethod = 'jazzcash',
     this.cart = const [],
     this.compareIds = const ['lap-g16', 'lap-mbp14'],
     this.promoCode = '',
@@ -38,8 +46,15 @@ class StoreState {
 
   double get total => (subtotal - discount).clamp(0, double.infinity);
 
+  String formatPrice(double usd) => usePkr
+      ? 'Rs. ${(usd * kUsdToPkr).round()}'
+      : '\$${usd.toStringAsFixed(0)}';
+
   StoreState copyWith({
     bool? darkMode,
+    bool? usePkr,
+    bool? isUrdu,
+    String? paymentMethod,
     List<CartLine>? cart,
     List<String>? compareIds,
     String? promoCode,
@@ -47,6 +62,9 @@ class StoreState {
   }) =>
       StoreState(
         darkMode: darkMode ?? this.darkMode,
+        usePkr: usePkr ?? this.usePkr,
+        isUrdu: isUrdu ?? this.isUrdu,
+        paymentMethod: paymentMethod ?? this.paymentMethod,
         cart: cart ?? this.cart,
         compareIds: compareIds ?? this.compareIds,
         promoCode: promoCode ?? this.promoCode,
@@ -58,6 +76,9 @@ class StoreNotifier extends StateNotifier<StoreState> {
   StoreNotifier() : super(const StoreState());
 
   void toggleTheme() => state = state.copyWith(darkMode: !state.darkMode);
+  void toggleCurrency() => state = state.copyWith(usePkr: !state.usePkr);
+  void toggleUrdu() => state = state.copyWith(isUrdu: !state.isUrdu);
+  void setPaymentMethod(String method) => state = state.copyWith(paymentMethod: method);
 
   void addToCart(LaptopItem laptop, LaptopVariant variant) {
     final idx = state.cart.indexWhere((c) => c.variant.id == variant.id);
@@ -98,8 +119,12 @@ class StoreNotifier extends StateNotifier<StoreState> {
   void checkout() {
     if (state.cart.isEmpty) return;
     final id = 'VB-${DateTime.now().millisecondsSinceEpoch % 900000 + 100000}';
+    final status = state.paymentMethod == 'cod' ? 'PLACED' : 'PAID';
     state = state.copyWith(
-      orders: ['$id · \$${state.total.toStringAsFixed(0)} · PLACED', ...state.orders],
+      orders: [
+        '$id · ${state.formatPrice(state.total)} · ${state.paymentMethod.toUpperCase()} ($status)',
+        ...state.orders,
+      ],
       cart: const [],
       promoCode: '',
     );

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { INITIAL_CATALOG, Laptop, Variant } from '../data/catalog';
+import { CurrencyCode, LangCode, PaymentMethod } from '../lib/i18n';
 
 export type OrderStatus = 'PLACED' | 'PAID' | 'PACKED' | 'SHIPPED' | 'DELIVERED';
 
@@ -16,6 +17,8 @@ export interface OrderRecord {
   id: string;
   createdAt: string;
   status: OrderStatus;
+  paymentMethod: PaymentMethod;
+  raastRef?: string;
   items: CartItem[];
   subtotal: number;
   discount: number;
@@ -25,6 +28,9 @@ export interface OrderRecord {
 
 interface StoreState {
   darkMode: boolean;
+  currency: CurrencyCode;
+  lang: LangCode;
+  paymentMethod: PaymentMethod;
   catalog: Laptop[];
   cart: CartItem[];
   wishlist: string[];
@@ -32,6 +38,9 @@ interface StoreState {
   promoCode: string;
   orders: OrderRecord[];
   toggleTheme: () => void;
+  toggleCurrency: () => void;
+  toggleLang: () => void;
+  setPaymentMethod: (method: PaymentMethod) => void;
   addToCart: (laptop: Laptop, variant: Variant) => void;
   updateQty: (variantId: string, delta: number) => void;
   removeFromCart: (variantId: string) => void;
@@ -48,6 +57,9 @@ export const useStore = create<StoreState>()(
   persist(
     (set, get) => ({
       darkMode: true,
+      currency: 'PKR',
+      lang: 'en',
+      paymentMethod: 'jazzcash',
       catalog: INITIAL_CATALOG,
       cart: [],
       wishlist: [],
@@ -61,6 +73,18 @@ export const useStore = create<StoreState>()(
           document.documentElement.classList.toggle('dark', next);
           return { darkMode: next };
         }),
+
+      toggleCurrency: () =>
+        set((s) => ({ currency: s.currency === 'PKR' ? 'USD' : 'PKR' })),
+
+      toggleLang: () =>
+        set((s) => {
+          const next: LangCode = s.lang === 'en' ? 'ur' : 'en';
+          document.documentElement.dir = next === 'ur' ? 'rtl' : 'ltr';
+          return { lang: next };
+        }),
+
+      setPaymentMethod: (paymentMethod) => set({ paymentMethod }),
 
       addToCart: (laptop, variant) =>
         set((s) => {
@@ -139,10 +163,16 @@ export const useStore = create<StoreState>()(
             : s.promoCode === 'PRO200' && subtotal >= 1500
               ? 200
               : 0;
+        const id = `VB-${Math.floor(100000 + Math.random() * 900000)}`;
         const order: OrderRecord = {
-          id: `VB-${Math.floor(100000 + Math.random() * 900000)}`,
+          id,
           createdAt: new Date().toLocaleString(),
-          status: 'PLACED',
+          status: s.paymentMethod === 'cod' ? 'PLACED' : 'PAID',
+          paymentMethod: s.paymentMethod,
+          raastRef:
+            s.paymentMethod === 'raast'
+              ? `LPT-${id.replace('-', '')}-${Math.random().toString(16).slice(2, 8).toUpperCase()}`
+              : undefined,
           items: s.cart,
           subtotal,
           discount,
@@ -176,6 +206,6 @@ export const useStore = create<StoreState>()(
           orders: s.orders.map((o) => (o.id === orderId ? { ...o, status } : o)),
         })),
     }),
-    { name: 'voltbook-store-v1' },
+    { name: 'voltbook-store-v2-pk' },
   ),
 );
