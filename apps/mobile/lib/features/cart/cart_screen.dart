@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../core/api_client.dart';
 import '../../shared/providers/store_provider.dart';
 
@@ -51,7 +51,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       );
 
       if (checkoutUrl != null) {
-        await launchUrl(Uri.parse(checkoutUrl), mode: LaunchMode.externalApplication);
+        await Clipboard.setData(ClipboardData(text: checkoutUrl));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Stripe Checkout URL copied to clipboard!')),
+          );
+        }
       } else {
         ref.read(storeProvider.notifier).checkout();
       }
@@ -105,9 +110,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               color: Colors.amber.withOpacity(0.15),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Text(
+            child: const Text(
               'FBR Cash Cap: Rs. 200,000 se zyada COD par digital advance deposit laazmi hai.',
-              style: const TextStyle(fontSize: 12, color: Colors.amber),
+              style: TextStyle(fontSize: 12, color: Colors.amber),
             ),
           ),
         Row(
