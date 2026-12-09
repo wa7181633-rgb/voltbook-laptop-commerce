@@ -9,6 +9,7 @@ import { cartRouter } from './modules/cart/cart.routes';
 import { ordersRouter } from './modules/orders/orders.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { adminRouter } from './modules/admin/admin.routes';
+import { stripeRouter } from './modules/payments/stripe.routes';
 
 export function createApp() {
   const app = express();
@@ -23,6 +24,10 @@ export function createApp() {
       legacyHeaders: false,
     }),
   );
+
+  // Mount Stripe payments BEFORE global express.json() so /webhook receives raw Buffer
+  app.use('/api/payments', stripeRouter);
+
   app.use(express.json({ limit: '256kb' }));
 
   app.get('/api/health', (_req, res) => {
