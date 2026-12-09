@@ -10,6 +10,7 @@ import { ordersRouter } from './modules/orders/orders.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { adminRouter } from './modules/admin/admin.routes';
 import { stripeRouter } from './modules/payments/stripe.routes';
+import { pakistanPaymentsRouter } from './modules/payments/pakistan-gateways.routes';
 
 export function createApp() {
   const app = express();
@@ -39,6 +40,7 @@ export function createApp() {
   app.use('/api/cart', cartRouter);
   app.use('/api/orders', ordersRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/payments/pk', pakistanPaymentsRouter);
 
   app.use(errorHandler);
   return app;
