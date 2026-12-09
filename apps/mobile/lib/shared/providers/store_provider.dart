@@ -14,15 +14,34 @@ class CartLine {
       CartLine(laptop: laptop, variant: variant, qty: qty ?? this.qty);
 }
 
+class OrderRecord {
+  final String id;
+  final String totalFormatted;
+  final String paymentMethod;
+  final String status; // PLACED | PAID | PACKED | SHIPPED | DELIVERED
+  final String? raastRef;
+  final int itemCount;
+
+  const OrderRecord({
+    required this.id,
+    required this.totalFormatted,
+    required this.paymentMethod,
+    required this.status,
+    required this.itemCount,
+    this.raastRef,
+  });
+}
+
 class StoreState {
   final bool darkMode;
   final bool usePkr;
   final bool isUrdu;
-  final String paymentMethod; // jazzcash | easypaisa | raast | cod | stripe
+  final String paymentMethod;
   final List<CartLine> cart;
+  final Set<String> wishlist;
   final List<String> compareIds;
   final String promoCode;
-  final List<String> orders;
+  final List<OrderRecord> orders;
 
   const StoreState({
     this.darkMode = true,
@@ -30,10 +49,13 @@ class StoreState {
     this.isUrdu = false,
     this.paymentMethod = 'jazzcash',
     this.cart = const [],
+    this.wishlist = const {},
     this.compareIds = const ['lap-g16', 'lap-mbp14'],
     this.promoCode = '',
     this.orders = const [],
   });
+
+  int get cartCount => cart.fold(0, (sum, item) => sum + item.qty);
 
   double get subtotal =>
       cart.fold(0, (sum, item) => sum + item.variant.price * item.qty);
@@ -46,9 +68,17 @@ class StoreState {
 
   double get total => (subtotal - discount).clamp(0, double.infinity);
 
-  String formatPrice(double usd) => usePkr
-      ? 'Rs. ${(usd * kUsdToPkr).round()}'
-      : '\$${usd.toStringAsFixed(0)}';
+  String formatPrice(double usd) {
+    if (!usePkr) return '\$${usd.toStringAsFixed(0)}';
+    final pkr = (usd * kUsdToPkr).round().toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < pkr.length; i++) {
+      final remaining = pkr.length - i;
+      buf.write(pkr[i]);
+      if (remaining > 1 && remaining % 3 == 1) buf.write(',');
+    }
+    return 'Rs. $buf';
+  }
 
   StoreState copyWith({
     bool? darkMode,
@@ -56,9 +86,10 @@ class StoreState {
     bool? isUrdu,
     String? paymentMethod,
     List<CartLine>? cart,
+    Set<String>? wishlist,
     List<String>? compareIds,
     String? promoCode,
-    List<String>? orders,
+    List<OrderRecord>? orders,
   }) =>
       StoreState(
         darkMode: darkMode ?? this.darkMode,
@@ -66,6 +97,7 @@ class StoreState {
         isUrdu: isUrdu ?? this.isUrdu,
         paymentMethod: paymentMethod ?? this.paymentMethod,
         cart: cart ?? this.cart,
+        wishlist: wishlist ?? this.wishlist,
         compareIds: compareIds ?? this.compareIds,
         promoCode: promoCode ?? this.promoCode,
         orders: orders ?? this.orders,
@@ -80,6 +112,12 @@ class StoreNotifier extends StateNotifier<StoreState> {
   void toggleUrdu() => state = state.copyWith(isUrdu: !state.isUrdu);
   void setPaymentMethod(String method) => state = state.copyWith(paymentMethod: method);
 
+  void toggleWishlist(String laptopId) {
+    final next = Set<String>.from(state.wishlist);
+    if (!next.add(laptopId)) next.remove(laptopId);
+    state = state.copyWith(wishlist: next);
+  }
+
   void addToCart(LaptopItem laptop, LaptopVariant variant) {
     final idx = state.cart.indexWhere((c) => c.variant.id == variant.id);
     if (idx >= 0) {
@@ -91,6 +129,14 @@ class StoreNotifier extends StateNotifier<StoreState> {
         cart: [...state.cart, CartLine(laptop: laptop, variant: variant, qty: 1)],
       );
     }
+  }
+
+  void updateQty(String variantId, int delta) {
+    final updated = state.cart
+        .map((c) => c.variant.id == variantId ? c.copyWith(qty: c.qty + delta) : c)
+        .where((c) => c.qty > 0)
+        .toList();
+    state = state.copyWith(cart: updated);
   }
 
   void toggleCompare(String laptopId) {
@@ -107,27 +153,34 @@ class StoreNotifier extends StateNotifier<StoreState> {
     final code = raw.trim().toUpperCase();
     if (code == 'VOLT10' && state.subtotal >= 500) {
       state = state.copyWith(promoCode: code);
-      return 'VOLT10 applied (10% off)';
+      return 'VOLT10 applied — 10% OFF!';
     }
     if (code == 'PRO200' && state.subtotal >= 1500) {
       state = state.copyWith(promoCode: code);
-      return 'PRO200 applied (\$200 off)';
+      return 'PRO200 applied — \$200 OFF!';
     }
-    return 'Use VOLT10 (min \$500) or PRO200 (min \$1500)';
+    return 'Try VOLT10 (min \$500) or PRO200 (min \$1,500)';
   }
 
-  void checkout() {
-    if (state.cart.isEmpty) return;
+  OrderRecord? checkout() {
+    if (state.cart.isEmpty) return null;
     final id = 'VB-${DateTime.now().millisecondsSinceEpoch % 900000 + 100000}';
-    final status = state.paymentMethod == 'cod' ? 'PLACED' : 'PAID';
+    final record = OrderRecord(
+      id: id,
+      totalFormatted: state.formatPrice(state.total),
+      paymentMethod: state.paymentMethod.toUpperCase(),
+      status: state.paymentMethod == 'cod' ? 'PLACED' : 'PAID',
+      itemCount: state.cartCount,
+      raastRef: state.paymentMethod == 'raast'
+          ? 'LPT-${id.replaceAll('-', '')}-PK'
+          : null,
+    );
     state = state.copyWith(
-      orders: [
-        '$id · ${state.formatPrice(state.total)} · ${state.paymentMethod.toUpperCase()} ($status)',
-        ...state.orders,
-      ],
+      orders: [record, ...state.orders],
       cart: const [],
       promoCode: '',
     );
+    return record;
   }
 }
 
