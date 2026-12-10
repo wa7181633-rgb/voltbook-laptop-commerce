@@ -16,7 +16,7 @@ class VoltTheme {
     scaffoldBackgroundColor: bg,
     colorScheme: const ColorScheme.dark(primary: accent, secondary: cyan, surface: panel),
     appBarTheme: const AppBarTheme(backgroundColor: bg, foregroundColor: text, elevation: 0),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: panel, elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: border)),
     ),
