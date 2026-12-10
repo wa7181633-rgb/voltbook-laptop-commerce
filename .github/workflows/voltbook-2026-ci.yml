@@ -1,0 +1,25 @@
+name: VoltBook 2026 Flutter CI
+
+on:
+  push:
+    branches: [feat/voltbook-2026-standalone]
+    paths:
+      - 'projects/voltbook-2026/**'
+      - '.github/workflows/voltbook-2026-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/voltbook-2026
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
