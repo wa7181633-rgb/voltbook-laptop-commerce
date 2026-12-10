@@ -148,25 +148,112 @@ class ShowcaseScreen extends StatefulWidget {
   State<ShowcaseScreen> createState() => _ShowcaseScreenState();
 }
 class _ShowcaseScreenState extends State<ShowcaseScreen> {
-  double rx = -.12, ry = -.22;
+  double rx = -.12;
+  double ry = -.22;
   int selected = 0;
+
   @override
   Widget build(BuildContext context) {
-    final p = laptops[selected];
-    return ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('See it from every angle', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 8), const Text('Drag the laptop to change its perspective.', style: TextStyle(color: VoltTheme.muted)),
-      const SizedBox(height: 28),
-      GestureDetector(onPanUpdate: (d) => setState(() { ry += d.delta.dx * .008; rx = (rx - d.delta.dy * .008).clamp(-.8,.8).toDouble(); }),
-        child: SizedBox(height: 280, child: Center(child: Transform(alignment: Alignment.center, transform: Matrix4.identity()..setEntry(3,2,.0015)..rotateX(rx)..rotateY(ry),
-          child: Container(width: 290, height: 205, padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(color: const Color(0xFF8998AD), borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: VoltTheme.accent.withOpacity(.25), blurRadius: 38, spreadRadius: 3)]),
-            child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(p.image, fit: BoxFit.cover, errorBuilder: (_,__,___) => const ColoredBox(color: VoltTheme.panel2, child: Icon(Icons.laptop_mac, size: 90)))))))),
-      const Center(child: Text('DRAG TO ROTATE', style: TextStyle(color: VoltTheme.cyan, fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w900))),
-      const SizedBox(height: 20), Text(p.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 12), Wrap(alignment: WrapAlignment.center, spacing: 8, children: laptops.asMap().entries.map((e) => ChoiceChip(label: Text(e.value.brand), selected: selected == e.key, onSelected: (_) => setState(() { selected = e.key; rx = -.12; ry = -.22; }))).toList()),
-      const SizedBox(height: 14), const Text('Perspective-transform preview. True 3D mesh rendering requires licensed GLB/GLTF assets and a dedicated renderer.', textAlign: TextAlign.center, style: TextStyle(color: VoltTheme.muted, fontSize: 11)),
-    ]);
+    final laptop = laptops[selected];
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const Text('See it from every angle',
+            style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8),
+        const Text('Drag the laptop to change its perspective.',
+            style: TextStyle(color: VoltTheme.muted)),
+        const SizedBox(height: 28),
+        GestureDetector(
+          onPanUpdate: (details) {
+            setState(() {
+              ry += details.delta.dx * .008;
+              rx = (rx - details.delta.dy * .008).clamp(-.8, .8).toDouble();
+            });
+          },
+          child: SizedBox(
+            height: 280,
+            child: Center(
+              child: Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, .0015)
+                  ..rotateX(rx)
+                  ..rotateY(ry),
+                child: Container(
+                  width: 290,
+                  height: 205,
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF8998AD),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: VoltTheme.accent.withOpacity(.25),
+                        blurRadius: 38,
+                        spreadRadius: 3,
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(
+                      laptop.image,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const ColoredBox(
+                        color: VoltTheme.panel2,
+                        child: Icon(Icons.laptop_mac, size: 90),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const Center(
+          child: Text(
+            'DRAG TO ROTATE',
+            style: TextStyle(
+              color: VoltTheme.cyan,
+              fontSize: 10,
+              letterSpacing: 2,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          laptop.name,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          children: laptops.asMap().entries.map((entry) {
+            return ChoiceChip(
+              label: Text(entry.value.brand),
+              selected: selected == entry.key,
+              onSelected: (_) {
+                setState(() {
+                  selected = entry.key;
+                  rx = -.12;
+                  ry = -.22;
+                });
+              },
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          'Perspective-transform preview. True 3D mesh rendering requires licensed GLB/GLTF assets and a dedicated renderer.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: VoltTheme.muted, fontSize: 11),
+        ),
+      ],
+    );
   }
 }
 
