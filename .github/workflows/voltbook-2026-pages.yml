@@ -1,0 +1,59 @@
+name: VoltBook 2026 Flutter Web Deploy
+
+on:
+  push:
+    branches: [feat/voltbook-2026-standalone]
+    paths:
+      - 'projects/voltbook-2026/**'
+      - '.github/workflows/voltbook-2026-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: voltbook-2026-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/voltbook-2026
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate web platform scaffold
+        run: flutter create --platforms=web --project-name voltbook_2026 .
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build production web app
+        run: flutter build web --release --base-href "/voltbook-laptop-commerce/"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: projects/voltbook-2026/build/web
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
